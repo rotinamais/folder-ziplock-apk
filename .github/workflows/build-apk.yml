@@ -109,8 +109,8 @@ jobs:
                   applicationId "com.folderziplock.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 6
-                  versionName "1.6"
+                  versionCode 7
+                  versionName "1.7"
               }
               signingConfigs {
                   debug {
@@ -148,6 +148,7 @@ jobs:
 
               <application
                   android:allowBackup="true"
+                  android:largeHeap="true"
                   android:icon="@drawable/ic_launcher"
                   android:roundIcon="@drawable/ic_launcher"
                   android:label="Folder Ziplock"
@@ -194,6 +195,7 @@ jobs:
               private static final int FILE_CHOOSER_CODE = 1001;
               private ValueCallback<Uri[]> filePathCallback;
               private boolean askedPermissionOnStart = false;
+              private OutputStream currentZipOut = null;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
@@ -260,18 +262,40 @@ jobs:
                   }
 
                   @JavascriptInterface
-                  public void saveZipBase64(String fileName, String base64Data) {
+                  public void startZipFile(String fileName) {
                       try {
-                          byte[] zipBytes = Base64.decode(base64Data.trim(), Base64.NO_WRAP);
+                          if (currentZipOut != null) {
+                              try { currentZipOut.close(); } catch (Exception ignored) {}
+                          }
                           File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
                           File outDir = new File(downloadsDir, "FolderZiplock");
-                          if (!outDir.exists()) {
-                              outDir.mkdirs();
-                          }
+                          if (!outDir.exists()) outDir.mkdirs();
                           File outFile = new File(outDir, fileName);
-                          try (OutputStream out = new FileOutputStream(outFile)) {
-                              out.write(zipBytes);
-                              out.flush();
+                          currentZipOut = new FileOutputStream(outFile, false);
+                      } catch (Throwable t) {
+                          runOnUiThread(() -> Toast.makeText(MainActivity.this, "Erro ao criar arquivo: " + t.getMessage(), Toast.LENGTH_LONG).show());
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void appendZipChunk(String base64Chunk) {
+                      try {
+                          if (currentZipOut != null) {
+                              byte[] chunkBytes = Base64.decode(base64Chunk.trim(), Base64.NO_WRAP);
+                              currentZipOut.write(chunkBytes);
+                          }
+                      } catch (Throwable t) {
+                          runOnUiThread(() -> Toast.makeText(MainActivity.this, "Erro ao gravar bloco: " + t.getMessage(), Toast.LENGTH_LONG).show());
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void finishZipFile(String fileName) {
+                      try {
+                          if (currentZipOut != null) {
+                              currentZipOut.flush();
+                              currentZipOut.close();
+                              currentZipOut = null;
                           }
                           runOnUiThread(() -> Toast.makeText(
                               MainActivity.this,
@@ -279,11 +303,7 @@ jobs:
                               Toast.LENGTH_LONG
                           ).show());
                       } catch (Throwable t) {
-                          runOnUiThread(() -> Toast.makeText(
-                              MainActivity.this,
-                              "Erro ao salvar ZIP: " + t.getMessage(),
-                              Toast.LENGTH_LONG
-                          ).show());
+                          runOnUiThread(() -> Toast.makeText(MainActivity.this, "Erro ao finalizar: " + t.getMessage(), Toast.LENGTH_LONG).show());
                       }
                   }
               }
