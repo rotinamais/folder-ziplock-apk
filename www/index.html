@@ -192,7 +192,7 @@
       <div class="card">
         <h2>Sobre</h2>
         <p style="font-size:0.85rem; color:var(--muted); margin:0;">
-          <strong>Folder Ziplock</strong> v1.2 APK<br/>
+          <strong>Folder Ziplock</strong> v1.4 APK<br/>
           Compactação com ou sem senha e escolha de pasta de destino.
         </p>
       </div>
@@ -276,7 +276,7 @@
         return setStatus('statusBox', 'Selecione pelo menos 1 arquivo na aba Pastas.', false);
       }
       if (!window.zip) {
-        return setStatus('statusBox', 'Sem conexão para carregar o motor de compactação. Verifique sua internet.', false);
+        return setStatus('statusBox', 'Motor de compactação não carregou. Verifique a internet.', false);
       }
 
       const pass = document.getElementById('zipPass').value;
@@ -284,7 +284,6 @@
       if (!name.toLowerCase().endsWith('.zip')) name += '.zip';
 
       try {
-        setStatus('statusBox', 'Compactando arquivos...', true);
         const options = {
           level: Number(document.getElementById('zipLevel').value),
           useWebWorkers: false
@@ -295,12 +294,19 @@
         }
 
         const writer = new zip.ZipWriter(new zip.BlobWriter('application/zip'), options);
-        for (const f of selectedFiles) {
-          await writer.add(f.webkitRelativePath || f.name, new zip.BlobReader(f));
+
+        for (let i = 0; i < selectedFiles.length; i++) {
+          const f = selectedFiles[i];
+          setStatus('statusBox', `Compactando (${i + 1}/${selectedFiles.length}): ${f.name}`, true);
+          const buffer = await f.arrayBuffer();
+          await writer.add(f.webkitRelativePath || f.name, new zip.Uint8ArrayReader(new Uint8Array(buffer)));
         }
+
+        setStatus('statusBox', 'Finalizando arquivo ZIP...', true);
         const blob = await writer.close();
 
         if (window.AndroidBridge && window.AndroidBridge.saveZipBase64) {
+          setStatus('statusBox', 'Abrindo seletor do Android...', true);
           const reader = new FileReader();
           reader.onloadend = () => {
             const base64 = reader.result.split(',')[1];
@@ -308,7 +314,7 @@
             setStatus('statusBox', 'Escolha a pasta no seletor do Android para salvar ' + name, true);
           };
           reader.onerror = () => {
-            setStatus('statusBox', 'Erro ao preparar o arquivo ZIP para salvar.', false);
+            setStatus('statusBox', 'Erro ao preparar o ZIP para salvar.', false);
           };
           reader.readAsDataURL(blob);
           return;
@@ -321,7 +327,7 @@
         URL.revokeObjectURL(url);
         setStatus('statusBox', 'ZIP gerado: ' + name, true);
       } catch (e) {
-        setStatus('statusBox', 'Erro ao gerar ZIP: ' + e.message, false);
+        setStatus('statusBox', 'Erro: ' + (e.message || e), false);
       }
     }
   </script>
