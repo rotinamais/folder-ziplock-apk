@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Folder Ziplock</title>
+  <script src="https://unpkg.com/@zip.js/zip.js@2.7.52/dist/zip.min.js"></script>
+  <style>
+    :root {
+      --bg: #f0f9ff;
+      --surface: #ffffff;
+      --surface-2: #e0f2fe;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #0ea5e9;
+      --primary-dark: #0284c7;
+      --border: #bae6fd;
+      --danger: #ef4444;
+      --success: #10b981;
+      --shadow: 0 4px 16px rgba(2, 132, 199, 0.12);
+    }
+    [data-theme="dark"] {
+      --bg: #082f49;
+      --surface: #0c4a6e;
+      --surface-2: #075985;
+      --text: #f0f9ff;
+      --muted: #bae6fd;
+      --primary: #38bdf8;
+      --primary-dark: #0ea5e9;
+      --border: #0369a1;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      padding-bottom: 84px; transition: background 0.2s, color 0.2s;
+    }
+    header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 14px 16px; display: flex; align-items: center;
+      justify-content: space-between; position: sticky; top: 0; z-index: 10;
+      box-shadow: var(--shadow);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 1.15rem; margin: 0; font-weight: 700; }
+    .icon-btn {
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 8px 10px;
+      cursor: pointer; font-size: 0.9rem; font-weight: 600;
+    }
+    main { padding: 16px; max-width: 600px; margin: 0 auto; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card h2 { margin: 0 0 10px; font-size: 1rem; }
+    .btn {
+      width: 100%; background: var(--primary); color: #fff;
+      border: none; border-radius: 12px; padding: 13px 16px;
+      font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn:active { background: var(--primary-dark); }
+    .btn-outline {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    input, select {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 0.95rem; margin-bottom: 10px;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .file-list { list-style: none; padding: 0; margin: 10px 0 0; }
+    .file-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 10px; background: var(--bg); border-radius: 8px;
+      margin-bottom: 6px; font-size: 0.88rem; border: 1px solid var(--border);
+    }
+    .file-item button {
+      background: transparent; border: none; color: var(--danger);
+      font-weight: 700; cursor: pointer;
+    }
+    .status {
+      padding: 10px 12px; border-radius: 10px; font-size: 0.88rem;
+      margin-top: 10px; display: none;
+    }
+    .status.ok { display: block; background: rgba(16,185,129,0.15); color: var(--success); border: 1px solid var(--success); }
+    .status.err { display: block; background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid var(--danger); }
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      padding: 8px 6px; z-index: 20;
+    }
+    nav button {
+      background: transparent; border: none; color: var(--muted);
+      font-size: 0.78rem; font-weight: 600; padding: 6px;
+      border-radius: 10px; cursor: pointer; display: flex;
+      flex-direction: column; align-items: center; gap: 3px;
+    }
+    nav button.active { color: var(--primary); background: var(--surface-2); }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 99px;
+      font-size: 0.75rem; font-weight: 700;
+      background: var(--surface-2); color: var(--primary-dark);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+        <path d="M6 16C6 12.686 8.686 10 12 10H24L30 17H52C55.314 17 58 19.686 58 23V48C58 51.314 55.314 54 52 54H12C8.686 54 6 51.314 6 48V16Z" fill="#0EA5E9"/>
+        <path d="M6 24H58V48C58 51.314 55.314 54 52 54H12C8.686 54 6 51.314 6 48V24Z" fill="#38BDF8"/>
+        <rect x="23" y="30" width="18" height="15" rx="3" fill="#334155"/>
+        <path d="M27 30V26C27 23.239 29.239 21 32 21C34.761 21 37 23.239 37 26V30" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="32" cy="36.5" r="2" fill="#38BDF8"/>
+        <rect x="31" y="37" width="2" height="4" rx="1" fill="#38BDF8"/>
+      </svg>
+      <h1>Folder Ziplock</h1>
+    </div>
+    <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">🌙 Escuro</button>
+  </header>
+
+  <main>
+    <!-- ABA PASTAS -->
+    <section id="tab-pastas" class="tab active">
+      <div class="card">
+        <h2>Selecionar do celular</h2>
+        <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
+          Escolha arquivos individuais ou uma pasta inteira para compactar com senha.
+        </p>
+        <div class="grid-2">
+          <button class="btn" onclick="document.getElementById('pickFiles').click()">📄 Arquivos</button>
+          <button class="btn btn-outline" onclick="document.getElementById('pickFolder').click()">📁 Pasta</button>
+        </div>
+        <input type="file" id="pickFiles" multiple hidden onchange="addFiles(this.files)" />
+        <input type="file" id="pickFolder" webkitdirectory directory multiple hidden onchange="addFiles(this.files)" />
+      </div>
+
+      <div class="card">
+        <h2>Itens selecionados <span class="badge" id="countBadge">0</span></h2>
+        <ul class="file-list" id="fileList">
+          <li style="font-size:0.86rem; color:var(--muted);">Nenhum arquivo selecionado ainda.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ABA COMPACTAR -->
+    <section id="tab-zip" class="tab">
+      <div class="card">
+        <h2>Configurar arquivo ZIP</h2>
+        <label for="zipName">Nome do arquivo final</label>
+        <input id="zipName" type="text" value="arquivos_protegidos.zip" />
+
+        <label for="zipPass">Senha de proteção</label>
+        <input id="zipPass" type="password" placeholder="Digite uma senha forte..." />
+
+        <label for="zipLevel">Nível de compactação</label>
+        <select id="zipLevel">
+          <option value="5" selected>Padrão (equilibrado)</option>
+          <option value="9">Máximo (menor tamanho)</option>
+          <option value="1">Rápido</option>
+        </select>
+
+        <button class="btn" onclick="gerarZip()">🔒 Compactar e Escolher Onde Salvar</button>
+        <div id="statusBox" class="status"></div>
+      </div>
+    </section>
+
+    <!-- ABA CONFIGURAÇÕES -->
+    <section id="tab-config" class="tab">
+      <div class="card">
+        <h2>Permissões do Android</h2>
+        <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
+          Libere o acesso completo às pastas do celular para ler, mover e salvar seus arquivos ZIP onde preferir.
+        </p>
+        <button class="btn" onclick="pedirPermissao()">🔓 Ativar Acesso a Todas as Pastas</button>
+        <div id="permStatus" class="status"></div>
+      </div>
+
+      <div class="card">
+        <h2>Aparência</h2>
+        <button class="btn btn-outline" onclick="toggleTheme()">Alternar Modo Claro / Escuro</button>
+      </div>
+
+      <div class="card">
+        <h2>Sobre</h2>
+        <p style="font-size:0.85rem; color:var(--muted); margin:0;">
+          <strong>Folder Ziplock</strong> v1.0 APK<br/>
+          Compactação com senha local e escolha de pasta de destino.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="active" onclick="showTab('pastas', this)"><span>📁</span>Pastas</button>
+    <button onclick="showTab('zip', this)"><span>🔒</span>Compactar</button>
+    <button onclick="showTab('config', this)"><span>⚙️</span>Config</button>
+  </nav>
+
+  <script>
+    let selectedFiles = [];
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      document.getElementById('themeBtn').textContent = t === 'dark' ? '☀️ Claro' : '🌙 Escuro';
+      localStorage.setItem('fz_theme', t);
+    }
+    function toggleTheme() {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+    }
+    applyTheme(localStorage.getItem('fz_theme') || 'light');
+
+    function showTab(name, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function addFiles(list) {
+      for (const f of list) selectedFiles.push(f);
+      renderFiles();
+    }
+    function removeFile(i) {
+      selectedFiles.splice(i, 1);
+      renderFiles();
+    }
+    function renderFiles() {
+      document.getElementById('countBadge').textContent = selectedFiles.length;
+      const ul = document.getElementById('fileList');
+      if (!selectedFiles.length) {
+        ul.innerHTML = '<li style="font-size:0.86rem; color:var(--muted);">Nenhum arquivo selecionado ainda.</li>';
+        return;
+      }
+      ul.innerHTML = selectedFiles.map((f, i) => `
+        <li class="file-item">
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:80%;">
+            ${f.webkitRelativePath || f.name} (${(f.size/1024).toFixed(1)} KB)
+          </span>
+          <button onclick="removeFile(${i})">✕</button>
+        </li>
+      `).join('');
+    }
+
+    function setStatus(id, msg, ok) {
+      const el = document.getElementById(id);
+      el.className = 'status ' + (ok ? 'ok' : 'err');
+      el.textContent = msg;
+    }
+
+    async function pedirPermissao() {
+      if (window.AndroidBridge && window.AndroidBridge.requestAllFiles) {
+        window.AndroidBridge.requestAllFiles();
+        setStatus('permStatus', 'Abrindo configurações de permissão do Android...', true);
+      } else {
+        setStatus('permStatus', 'Esta opção ativa automaticamente dentro do APK instalado no celular.', true);
+      }
+    }
+
+    async function gerarZip() {
+      if (!selectedFiles.length) return setStatus('statusBox', 'Selecione pelo menos 1 arquivo na aba Pastas.', false);
+      const pass = document.getElementById('zipPass').value;
+      if (!pass) return setStatus('statusBox', 'Digite uma senha para proteger o ZIP.', false);
+      let name = document.getElementById('zipName').value.trim() || 'arquivos_protegidos.zip';
+      if (!name.toLowerCase().endsWith('.zip')) name += '.zip';
+
+      try {
+        setStatus('statusBox', 'Compactando arquivos...', true);
+        const writer = new zip.ZipWriter(new zip.BlobWriter('application/zip'), {
+          password: pass,
+          encryptionStrength: 3,
+          level: Number(document.getElementById('zipLevel').value)
+        });
+        for (const f of selectedFiles) {
+          await writer.add(f.webkitRelativePath || f.name, new zip.BlobReader(f));
+        }
+        const blob = await writer.close();
+
+        // Se estiver no APK Android, abre o seletor nativo de pasta
+        if (window.AndroidBridge && window.AndroidBridge.saveZipBase64) {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const base64 = reader.result.split(',')[1];
+            window.AndroidBridge.saveZipBase64(name, base64);
+            setStatus('statusBox', 'Escolha a pasta no seletor do Android para salvar ' + name, true);
+          };
+          reader.readAsDataURL(blob);
+          return;
+        }
+
+        // Fallback no navegador
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+        setStatus('statusBox', 'ZIP gerado: ' + name, true);
+      } catch (e) {
+        setStatus('statusBox', 'Erro ao gerar ZIP: ' + e.message, false);
+      }
+    }
+  </script>
+</body>
+</html>
