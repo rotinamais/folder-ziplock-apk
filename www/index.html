@@ -85,7 +85,7 @@
     }
     .status {
       padding: 10px 12px; border-radius: 10px; font-size: 0.88rem;
-      margin-top: 10px; display: none;
+      margin-top: 10px; display: none; word-break: break-word;
     }
     .status.ok { display: block; background: rgba(16,185,129,0.15); color: var(--success); border: 1px solid var(--success); }
     .status.err { display: block; background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid var(--danger); }
@@ -133,7 +133,7 @@
       <div class="card">
         <h2>Selecionar do celular</h2>
         <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
-          Escolha arquivos individuais ou uma pasta inteira para compactar com senha.
+          Escolha arquivos individuais ou uma pasta inteira para compactar (com ou sem senha).
         </p>
         <div class="grid-2">
           <button class="btn" onclick="document.getElementById('pickFiles').click()">📄 Arquivos</button>
@@ -156,10 +156,10 @@
       <div class="card">
         <h2>Configurar arquivo ZIP</h2>
         <label for="zipName">Nome do arquivo final</label>
-        <input id="zipName" type="text" value="arquivos_protegidos.zip" />
+        <input id="zipName" type="text" value="arquivos_compactados.zip" />
 
-        <label for="zipPass">Senha de proteção</label>
-        <input id="zipPass" type="password" placeholder="Digite uma senha forte..." />
+        <label for="zipPass">Senha de proteção (opcional — deixe em branco para sem senha)</label>
+        <input id="zipPass" type="password" placeholder="Deixe vazio para salvar sem senha..." />
 
         <label for="zipLevel">Nível de compactação</label>
         <select id="zipLevel">
@@ -192,8 +192,8 @@
       <div class="card">
         <h2>Sobre</h2>
         <p style="font-size:0.85rem; color:var(--muted); margin:0;">
-          <strong>Folder Ziplock</strong> v1.0 APK<br/>
-          Compactação com senha local e escolha de pasta de destino.
+          <strong>Folder Ziplock</strong> v1.2 APK<br/>
+          Compactação com ou sem senha e escolha de pasta de destino.
         </p>
       </div>
     </section>
@@ -207,6 +207,11 @@
 
   <script>
     let selectedFiles = [];
+
+    // Desativa Web Workers para nunca travar dentro do WebView do Android
+    if (window.zip && window.zip.configure) {
+      window.zip.configure({ useWebWorkers: false });
+    }
 
     function applyTheme(t) {
       document.documentElement.setAttribute('data-theme', t);
@@ -267,25 +272,34 @@
     }
 
     async function gerarZip() {
-      if (!selectedFiles.length) return setStatus('statusBox', 'Selecione pelo menos 1 arquivo na aba Pastas.', false);
+      if (!selectedFiles.length) {
+        return setStatus('statusBox', 'Selecione pelo menos 1 arquivo na aba Pastas.', false);
+      }
+      if (!window.zip) {
+        return setStatus('statusBox', 'Sem conexão para carregar o motor de compactação. Verifique sua internet.', false);
+      }
+
       const pass = document.getElementById('zipPass').value;
-      if (!pass) return setStatus('statusBox', 'Digite uma senha para proteger o ZIP.', false);
-      let name = document.getElementById('zipName').value.trim() || 'arquivos_protegidos.zip';
+      let name = document.getElementById('zipName').value.trim() || 'arquivos_compactados.zip';
       if (!name.toLowerCase().endsWith('.zip')) name += '.zip';
 
       try {
         setStatus('statusBox', 'Compactando arquivos...', true);
-        const writer = new zip.ZipWriter(new zip.BlobWriter('application/zip'), {
-          password: pass,
-          encryptionStrength: 3,
-          level: Number(document.getElementById('zipLevel').value)
-        });
+        const options = {
+          level: Number(document.getElementById('zipLevel').value),
+          useWebWorkers: false
+        };
+        if (pass && pass.length > 0) {
+          options.password = pass;
+          options.encryptionStrength = 3;
+        }
+
+        const writer = new zip.ZipWriter(new zip.BlobWriter('application/zip'), options);
         for (const f of selectedFiles) {
           await writer.add(f.webkitRelativePath || f.name, new zip.BlobReader(f));
         }
         const blob = await writer.close();
 
-        // Se estiver no APK Android, abre o seletor nativo de pasta
         if (window.AndroidBridge && window.AndroidBridge.saveZipBase64) {
           const reader = new FileReader();
           reader.onloadend = () => {
@@ -293,11 +307,13 @@
             window.AndroidBridge.saveZipBase64(name, base64);
             setStatus('statusBox', 'Escolha a pasta no seletor do Android para salvar ' + name, true);
           };
+          reader.onerror = () => {
+            setStatus('statusBox', 'Erro ao preparar o arquivo ZIP para salvar.', false);
+          };
           reader.readAsDataURL(blob);
           return;
         }
 
-        // Fallback no navegador
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url; a.download = name;
