@@ -19,6 +19,19 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Gerar chave fixa de assinatura (carimbo do APK)
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          mkdir -p android/app
+          keytool -genkeypair -v \
+            -keystore android/app/debug.keystore \
+            -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$KEYSTORE_PASS" \
+            -keypass "$KEYSTORE_PASS" \
+            -dname "CN=Folder Ziplock,O=Rotinamais,C=BR"
+
       - name: Montar estrutura Android do Folder Ziplock
         run: |
           mkdir -p android/app/src/main/java/com/folderziplock/app
@@ -96,10 +109,21 @@ jobs:
                   applicationId "com.folderziplock.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 2
-                  versionName "1.1"
+                  versionCode 4
+                  versionName "1.3"
+              }
+              signingConfigs {
+                  debug {
+                      storeFile file('debug.keystore')
+                      storePassword System.getenv("KEYSTORE_PASS")
+                      keyAlias 'androiddebugkey'
+                      keyPassword System.getenv("KEYSTORE_PASS")
+                  }
               }
               buildTypes {
+                  debug {
+                      signingConfig signingConfigs.debug
+                  }
                   release {
                       minifyEnabled false
                   }
@@ -169,6 +193,7 @@ jobs:
               private static final int SAVE_ZIP_CODE = 1002;
               private ValueCallback<Uri[]> filePathCallback;
               private byte[] pendingZipBytes;
+              private boolean askedPermissionOnStart = false;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
@@ -202,29 +227,36 @@ jobs:
                   });
 
                   webView.loadUrl("file:///android_asset/index.html");
+
+                  if (!askedPermissionOnStart) {
+                      askedPermissionOnStart = true;
+                      requestAllFilesInternal(false);
+                  }
+              }
+
+              private void requestAllFilesInternal(boolean showAlreadyToast) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                      if (!Environment.isExternalStorageManager()) {
+                          try {
+                              Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                              intent.setData(Uri.parse("package:" + getPackageName()));
+                              startActivity(intent);
+                          } catch (Exception e) {
+                              Intent intent = new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
+                              startActivity(intent);
+                          }
+                      } else if (showAlreadyToast) {
+                          Toast.makeText(MainActivity.this, "Acesso total às pastas já está liberado!", Toast.LENGTH_SHORT).show();
+                      }
+                  } else if (showAlreadyToast) {
+                      Toast.makeText(MainActivity.this, "Permissão já ativa nesta versão do Android.", Toast.LENGTH_SHORT).show();
+                  }
               }
 
               public class AndroidBridge {
                   @JavascriptInterface
                   public void requestAllFiles() {
-                      runOnUiThread(() -> {
-                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                              if (!Environment.isExternalStorageManager()) {
-                                  try {
-                                      Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
-                                      intent.setData(Uri.parse("package:" + getPackageName()));
-                                      startActivity(intent);
-                                  } catch (Exception e) {
-                                      Intent intent = new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
-                                      startActivity(intent);
-                                  }
-                              } else {
-                                  Toast.makeText(MainActivity.this, "Acesso total às pastas já está liberado!", Toast.LENGTH_SHORT).show();
-                              }
-                          } else {
-                              Toast.makeText(MainActivity.this, "Permissão já ativa nesta versão do Android.", Toast.LENGTH_SHORT).show();
-                          }
-                      });
+                      runOnUiThread(() -> requestAllFilesInternal(true));
                   }
 
                   @JavascriptInterface
@@ -277,6 +309,8 @@ jobs:
 
       - name: Instalar Gradle e compilar o APK
         working-directory: android
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
           gradle wrapper --gradle-version 8.5
           chmod +x gradlew
