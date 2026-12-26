@@ -19,9 +19,6 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Montar estrutura Android do Folder Ziplock
         run: |
           mkdir -p android/app/src/main/java/com/folderziplock/app
