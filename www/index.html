@@ -192,7 +192,7 @@
       <div class="card">
         <h2>Sobre</h2>
         <p style="font-size:0.85rem; color:var(--muted); margin:0;">
-          <strong>Folder Ziplock</strong> v1.4 APK<br/>
+          <strong>Folder Ziplock</strong> v1.5 APK<br/>
           Compactação com ou sem senha e escolha de pasta de destino.
         </p>
       </div>
@@ -208,7 +208,6 @@
   <script>
     let selectedFiles = [];
 
-    // Desativa Web Workers para nunca travar dentro do WebView do Android
     if (window.zip && window.zip.configure) {
       window.zip.configure({ useWebWorkers: false });
     }
@@ -306,15 +305,24 @@
         const blob = await writer.close();
 
         if (window.AndroidBridge && window.AndroidBridge.saveZipBase64) {
-          setStatus('statusBox', 'Abrindo seletor do Android...', true);
+          setStatus('statusBox', 'Preparando envio para o Android (' + (blob.size / 1024).toFixed(1) + ' KB)...', true);
           const reader = new FileReader();
           reader.onloadend = () => {
-            const base64 = reader.result.split(',')[1];
-            window.AndroidBridge.saveZipBase64(name, base64);
-            setStatus('statusBox', 'Escolha a pasta no seletor do Android para salvar ' + name, true);
+            try {
+              const result = reader.result;
+              if (!result || typeof result !== 'string' || !result.includes(',')) {
+                return setStatus('statusBox', 'Falha ao converter o ZIP para envio.', false);
+              }
+              const base64 = result.split(',')[1];
+              setStatus('statusBox', 'Chamando seletor nativo (' + base64.length + ' chars)...', true);
+              window.AndroidBridge.saveZipBase64(name, base64);
+              setStatus('statusBox', 'Se o seletor não abriu, verifique as permissões do app.', true);
+            } catch (err) {
+              setStatus('statusBox', 'Erro no AndroidBridge: ' + (err.message || err), false);
+            }
           };
           reader.onerror = () => {
-            setStatus('statusBox', 'Erro ao preparar o ZIP para salvar.', false);
+            setStatus('statusBox', 'Erro no FileReader ao ler o ZIP.', false);
           };
           reader.readAsDataURL(blob);
           return;
