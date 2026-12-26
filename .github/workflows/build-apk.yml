@@ -23,7 +23,37 @@ jobs:
         run: |
           mkdir -p android/app/src/main/java/com/folderziplock/app
           mkdir -p android/app/src/main/assets
+          mkdir -p android/app/src/main/res/drawable
           cp www/index.html android/app/src/main/assets/index.html
+
+          cat << 'EOF' > android/app/src/main/res/drawable/ic_launcher.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="64"
+              android:viewportHeight="64">
+              <path
+                  android:fillColor="#0EA5E9"
+                  android:pathData="M6,16C6,12.686 8.686,10 12,10H24L30,17H52C55.314,17 58,19.686 58,23V48C58,51.314 55.314,54 52,54H12C8.686,54 6,51.314 6,48V16Z" />
+              <path
+                  android:fillColor="#38BDF8"
+                  android:pathData="M6,24H58V48C58,51.314 55.314,54 52,54H12C8.686,54 6,51.314 6,48V24Z" />
+              <path
+                  android:fillColor="#334155"
+                  android:pathData="M26,30H38A3,3 0 0,1 41,33V42A3,3 0 0,1 38,45H26A3,3 0 0,1 23,42V33A3,3 0 0,1 26,30Z" />
+              <path
+                  android:strokeColor="#1E293B"
+                  android:strokeWidth="3.5"
+                  android:strokeLineCap="round"
+                  android:pathData="M27,30V26C27,23.239 29.239,21 32,21C34.761,21 37,23.239 37,26V30" />
+              <path
+                  android:fillColor="#38BDF8"
+                  android:pathData="M30,36.5A2,2 0 1,1 34,36.5A2,2 0 1,1 30,36.5Z" />
+              <path
+                  android:fillColor="#38BDF8"
+                  android:pathData="M31,37H33V41H31Z" />
+          </vector>
+          EOF
 
           cat << 'EOF' > android/settings.gradle
           pluginManagement {
@@ -66,8 +96,8 @@ jobs:
                   applicationId "com.folderziplock.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 1
-                  versionName "1.0"
+                  versionCode 2
+                  versionName "1.1"
               }
               buildTypes {
                   release {
@@ -94,12 +124,15 @@ jobs:
 
               <application
                   android:allowBackup="true"
+                  android:icon="@drawable/ic_launcher"
+                  android:roundIcon="@drawable/ic_launcher"
                   android:label="Folder Ziplock"
                   android:theme="@style/Theme.AppCompat.Light.NoActionBar"
                   android:requestLegacyExternalStorage="true"
                   android:usesCleartextTraffic="true">
                   <activity
                       android:name=".MainActivity"
+                      android:label="Folder Ziplock"
                       android:exported="true"
                       android:configChanges="orientation|screenSize|keyboardHidden">
                       <intent-filter>
@@ -248,9 +281,10 @@ jobs:
           gradle wrapper --gradle-version 8.5
           chmod +x gradlew
           ./gradlew assembleDebug
+          mv app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Folder-Ziplock.apk
 
       - name: Disponibilizar APK para download
         uses: actions/upload-artifact@v4
         with:
           name: Folder-Ziplock-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/Folder-Ziplock.apk
