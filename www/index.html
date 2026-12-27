@@ -7,97 +7,166 @@
   <script src="https://unpkg.com/@zip.js/zip.js@2.7.52/dist/zip.min.js"></script>
   <style>
     :root {
-      --bg: #f0f9ff;
-      --surface: #ffffff;
-      --surface-2: #e0f2fe;
+      --bg: #cbdbe8;
+      --surface: rgba(226, 236, 244, 0.58);
+      --surface-2: rgba(213, 227, 239, 0.50);
       --text: #0f172a;
-      --muted: #475569;
-      --primary: #0ea5e9;
-      --primary-dark: #0284c7;
-      --border: #bae6fd;
-      --danger: #ef4444;
-      --success: #10b981;
-      --shadow: 0 4px 16px rgba(2, 132, 199, 0.12);
+      --muted: #334155;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --border: rgba(15, 23, 42, 0.14);
+      --danger: #dc2626;
+      --success: #059669;
+      --doodle-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%230f172a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' opacity='0.09'%3E%3Cpath d='M16 24h14l4 5h20a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3V27a3 3 0 0 1 3-3z'/%3E%3Crect x='76' y='26' width='20' height='16' rx='3'/%3E%3Cpath d='M80 26v-5a6 6 0 0 1 12 0v5'/%3E%3Ccircle cx='86' cy='34' r='2'/%3E%3Cpath d='M28 74v26M24 78h8M24 84h8M24 90h8'/%3E%3Cpath d='M74 74h18l8 8v20a3 3 0 0 1-3 3H74a3 3 0 0 1-3-3V77a3 3 0 0 1 3-3z'/%3E%3Cpath d='M92 74v8h8'/%3E%3C/g%3E%3C/svg%3E");
     }
-    [data-theme="dark"] {
-      --bg: #082f49;
-      --surface: #0c4a6e;
-      --surface-2: #075985;
-      --text: #f0f9ff;
-      --muted: #bae6fd;
+    [data-theme="oled"] {
+      --bg: #020617;
+      --surface: rgba(15, 23, 42, 0.42);
+      --surface-2: rgba(2, 6, 23, 0.45);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
       --primary: #38bdf8;
       --primary-dark: #0ea5e9;
-      --border: #0369a1;
-      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      --border: rgba(56, 189, 248, 0.22);
+      --danger: #f87171;
+      --success: #34d399;
+      --doodle-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%237dd3fc' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round' opacity='0.18'%3E%3Cpath d='M16 24h14l4 5h20a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3V27a3 3 0 0 1 3-3z'/%3E%3Crect x='76' y='26' width='20' height='16' rx='3'/%3E%3Cpath d='M80 26v-5a6 6 0 0 1 12 0v5'/%3E%3Ccircle cx='86' cy='34' r='2'/%3E%3Cpath d='M28 74v26M24 78h8M24 84h8M24 90h8'/%3E%3Cpath d='M74 74h18l8 8v20a3 3 0 0 1-3 3H74a3 3 0 0 1-3-3V77a3 3 0 0 1 3-3z'/%3E%3Cpath d='M92 74v8h8'/%3E%3C/g%3E%3C/svg%3E");
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
-      margin: 0; background: var(--bg); color: var(--text);
-      padding-bottom: 84px; transition: background 0.2s, color 0.2s;
+      margin: 0;
+      background-color: var(--bg);
+      background-image: var(--doodle-bg);
+      background-size: 120px 120px;
+      color: var(--text);
+      padding-bottom: 84px;
+      transition: background-color 0.2s, color 0.2s;
+      min-height: 100vh;
     }
     header {
-      background: var(--surface); border-bottom: 1px solid var(--border);
-      padding: 14px 16px; display: flex; align-items: center;
-      justify-content: space-between; position: sticky; top: 0; z-index: 10;
-      box-shadow: var(--shadow);
+      background: var(--surface);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .brand h1 { font-size: 1.15rem; margin: 0; font-weight: 700; }
+    .brand h1 { font-size: 1.15rem; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
     .icon-btn {
-      background: var(--surface-2); border: 1px solid var(--border);
-      color: var(--text); border-radius: 10px; padding: 8px 10px;
-      cursor: pointer; font-size: 0.9rem; font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 11px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 700;
     }
-    main { padding: 16px; max-width: 600px; margin: 0 auto; }
+    main { padding: 14px; max-width: 600px; margin: 0 auto; }
     .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 16px; padding: 16px; margin-bottom: 14px;
-      box-shadow: var(--shadow);
+      background: var(--surface);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
     }
-    .card h2 { margin: 0 0 10px; font-size: 1rem; }
+    .card h2 { margin: 0 0 10px; font-size: 0.98rem; font-weight: 700; }
     .btn {
-      width: 100%; background: var(--primary); color: #fff;
-      border: none; border-radius: 12px; padding: 13px 16px;
-      font-size: 0.95rem; font-weight: 700; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%;
+      background: var(--primary);
+      color: #020617;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
     }
+    :root:not([data-theme="oled"]) .btn { color: #ffffff; }
     .btn:active { background: var(--primary-dark); }
     .btn-outline {
-      background: var(--surface-2); color: var(--text);
+      background: var(--surface-2);
+      color: var(--text) !important;
       border: 1px solid var(--border);
     }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-sm {
+      padding: 6px 9px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-sm.primary {
+      background: var(--primary);
+      color: #020617;
+      border-color: var(--primary);
+    }
+    :root:not([data-theme="oled"]) .btn-sm.primary { color: #ffffff; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .shortcuts {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px;
+    }
+    .path-bar {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px; margin-bottom: 10px;
+      font-size: 0.8rem; color: var(--muted);
+    }
+    .path-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
     input, select {
       width: 100%; padding: 11px 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--bg);
+      border: 1px solid var(--border); background: var(--surface-2);
       color: var(--text); font-size: 0.95rem; margin-bottom: 10px;
     }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
-    .file-list { list-style: none; padding: 0; margin: 10px 0 0; }
+    input::placeholder { color: var(--muted); opacity: 0.8; }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .file-list { list-style: none; padding: 0; margin: 8px 0 0; }
     .file-item {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 10px; background: var(--bg); border-radius: 8px;
-      margin-bottom: 6px; font-size: 0.88rem; border: 1px solid var(--border);
+      gap: 8px; padding: 9px 10px; background: var(--surface-2);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border-radius: 10px; margin-bottom: 6px; font-size: 0.86rem;
+      border: 1px solid var(--border);
     }
-    .file-item button {
-      background: transparent; border: none; color: var(--danger);
-      font-weight: 700; cursor: pointer;
-    }
+    .file-info { flex: 1; min-width: 0; cursor: pointer; }
+    .file-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-meta { font-size: 0.74rem; color: var(--muted); }
+    .file-actions { display: flex; gap: 5px; flex-shrink: 0; }
     .status {
-      padding: 10px 12px; border-radius: 10px; font-size: 0.88rem;
-      margin-top: 10px; display: none; word-break: break-word;
+      padding: 10px 12px; border-radius: 10px; font-size: 0.86rem;
+      margin-top: 10px; display: none; word-break: break-word; font-weight: 600;
     }
-    .status.ok { display: block; background: rgba(16,185,129,0.15); color: var(--success); border: 1px solid var(--success); }
-    .status.err { display: block; background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid var(--danger); }
+    .status.ok { display: block; background: rgba(16,185,129,0.18); color: var(--success); border: 1px solid var(--success); }
+    .status.err { display: block; background: rgba(239,68,68,0.18); color: var(--danger); border: 1px solid var(--danger); }
     nav {
       position: fixed; bottom: 0; left: 0; right: 0;
-      background: var(--surface); border-top: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
       display: grid; grid-template-columns: repeat(3, 1fr);
       padding: 8px 6px; z-index: 20;
     }
     nav button {
       background: transparent; border: none; color: var(--muted);
-      font-size: 0.78rem; font-weight: 600; padding: 6px;
+      font-size: 0.78rem; font-weight: 700; padding: 6px;
       border-radius: 10px; cursor: pointer; display: flex;
       flex-direction: column; align-items: center; gap: 3px;
     }
@@ -105,16 +174,39 @@
     .tab { display: none; }
     .tab.active { display: block; }
     .badge {
-      display: inline-block; padding: 3px 8px; border-radius: 99px;
+      display: inline-block; padding: 2px 8px; border-radius: 99px;
       font-size: 0.75rem; font-weight: 700;
-      background: var(--surface-2); color: var(--primary-dark);
+      background: var(--surface-2); color: var(--primary); border: 1px solid var(--border);
     }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; z-index: 50; backdrop-filter: blur(4px);
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 16px; width: 100%; max-width: 520px; max-height: 82vh;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-head {
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .modal-title { font-weight: 700; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .modal-body { padding: 14px; overflow-y: auto; font-size: 0.85rem; }
+    .modal-body pre {
+      margin: 0; white-space: pre-wrap; word-break: break-word;
+      background: var(--surface); padding: 10px; border-radius: 10px;
+      border: 1px solid var(--border); font-family: monospace; font-size: 0.8rem;
+    }
+    .modal-body img { max-width: 100%; border-radius: 10px; display: block; margin: 0 auto; }
   </style>
 </head>
-<body>
+<body data-theme="oled">
   <header>
     <div class="brand">
-      <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+      <svg width="32" height="32" viewBox="0 0 64 64" fill="none">
         <path d="M6 16C6 12.686 8.686 10 12 10H24L30 17H52C55.314 17 58 19.686 58 23V48C58 51.314 55.314 54 52 54H12C8.686 54 6 51.314 6 48V16Z" fill="#0EA5E9"/>
         <path d="M6 24H58V48C58 51.314 55.314 54 52 54H12C8.686 54 6 51.314 6 48V24Z" fill="#38BDF8"/>
         <rect x="23" y="30" width="18" height="15" rx="3" fill="#334155"/>
@@ -124,34 +216,48 @@
       </svg>
       <h1>Folder Ziplock</h1>
     </div>
-    <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">🌙 Escuro</button>
+    <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">Claro</button>
   </header>
 
   <main>
-    <!-- ABA PASTAS -->
     <section id="tab-pastas" class="tab active">
       <div class="card">
-        <h2>Selecionar do celular</h2>
-        <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
-          Escolha arquivos individuais ou uma pasta inteira para compactar (com ou sem senha).
-        </p>
-        <div class="grid-2">
-          <button class="btn" onclick="document.getElementById('pickFiles').click()">📄 Arquivos</button>
-          <button class="btn btn-outline" onclick="document.getElementById('pickFolder').click()">📁 Pasta</button>
+        <h2>Navegar nas pastas do celular</h2>
+        <div class="shortcuts">
+          <button class="btn-sm" onclick="browseDir('')">Início</button>
+          <button class="btn-sm" onclick="browseDir('Download')">Downloads</button>
+          <button class="btn-sm" onclick="browseDir('Download/FolderZiplock')">Ziplock</button>
+          <button class="btn-sm" onclick="browseDir('Documents')">Docs</button>
+          <button class="btn-sm" onclick="browseDir('DCIM')">Fotos</button>
         </div>
-        <input type="file" id="pickFiles" multiple hidden onchange="addFiles(this.files)" />
-        <input type="file" id="pickFolder" webkitdirectory directory multiple hidden onchange="addFiles(this.files)" />
+        <div class="path-bar">
+          <button class="btn-sm" onclick="goUpDir()">Voltar</button>
+          <div class="path-text" id="currentPathText">/Armazenamento</div>
+          <button class="btn-sm" onclick="browseDir(currentRelPath)">Atualizar</button>
+        </div>
+        <ul class="file-list" id="explorerList">
+          <li style="font-size:0.84rem; color:var(--muted);">Carregando pastas do celular...</li>
+        </ul>
       </div>
 
       <div class="card">
-        <h2>Itens selecionados <span class="badge" id="countBadge">0</span></h2>
+        <h2>Ou selecionar pelo sistema</h2>
+        <div class="grid-2">
+          <button class="btn" onclick="document.getElementById('pickFiles').click()">Arquivos</button>
+          <button class="btn btn-outline" onclick="document.getElementById('pickFolder').click()">Pasta</button>
+        </div>
+        <input type="file" id="pickFiles" multiple hidden onchange="addBrowserFiles(this.files)" />
+        <input type="file" id="pickFolder" webkitdirectory directory multiple hidden onchange="addBrowserFiles(this.files)" />
+      </div>
+
+      <div class="card">
+        <h2>Fila para compactar <span class="badge" id="countBadge">0</span></h2>
         <ul class="file-list" id="fileList">
-          <li style="font-size:0.86rem; color:var(--muted);">Nenhum arquivo selecionado ainda.</li>
+          <li style="font-size:0.84rem; color:var(--muted);">Nenhum arquivo selecionado ainda.</li>
         </ul>
       </div>
     </section>
 
-    <!-- ABA COMPACTAR -->
     <section id="tab-zip" class="tab">
       <div class="card">
         <h2>Configurar arquivo ZIP</h2>
@@ -168,60 +274,81 @@
           <option value="1">Rápido</option>
         </select>
 
-        <button class="btn" onclick="gerarZip()">🔒 Compactar e Salvar em Downloads</button>
+        <button class="btn" onclick="gerarZip()">Compactar e Salvar em Downloads</button>
         <div id="statusBox" class="status"></div>
       </div>
     </section>
 
-    <!-- ABA CONFIGURAÇÕES -->
     <section id="tab-config" class="tab">
       <div class="card">
         <h2>Permissões do Android</h2>
         <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
-          Libere o acesso completo às pastas do celular para ler e salvar seus arquivos ZIP em Downloads/FolderZiplock.
+          Libere o acesso completo às pastas do celular para navegar, visualizar arquivos e salvar ZIPs em Downloads/FolderZiplock.
         </p>
-        <button class="btn" onclick="pedirPermissao()">🔓 Ativar Acesso a Todas as Pastas</button>
+        <button class="btn" onclick="pedirPermissao()">Ativar Acesso a Todas as Pastas</button>
         <div id="permStatus" class="status"></div>
       </div>
 
       <div class="card">
         <h2>Aparência</h2>
-        <button class="btn btn-outline" onclick="toggleTheme()">Alternar Modo Claro / Escuro</button>
+        <button class="btn btn-outline" onclick="toggleTheme()">Alternar Modo OLED / Claro</button>
       </div>
 
       <div class="card">
         <h2>Sobre</h2>
         <p style="font-size:0.85rem; color:var(--muted); margin:0;">
-          <strong>Folder Ziplock</strong> v1.7 APK<br/>
-          Compactação com ou sem senha (suporta arquivos grandes).
+          <strong>Folder Ziplock</strong> v1.9 APK<br/>
+          Visual OLED/Claro translúcido, navegador interno, pré-visualização e compactação segura.
         </p>
       </div>
     </section>
   </main>
 
   <nav>
-    <button class="active" onclick="showTab('pastas', this)"><span>📁</span>Pastas</button>
-    <button onclick="showTab('zip', this)"><span>🔒</span>Compactar</button>
-    <button onclick="showTab('config', this)"><span>⚙️</span>Config</button>
+    <button class="active" onclick="showTab('pastas', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+      Pastas
+    </button>
+    <button onclick="showTab('zip', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      Compactar
+    </button>
+    <button onclick="showTab('config', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Config
+    </button>
   </nav>
+
+  <div class="modal-bg" id="previewModal" onclick="if(event.target===this) closePreview()">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title" id="previewTitle">Visualização</div>
+        <button class="btn-sm" onclick="closePreview()">Fechar</button>
+      </div>
+      <div class="modal-body" id="previewBody"></div>
+    </div>
+  </div>
 
   <script>
     let selectedFiles = [];
+    let currentRelPath = '';
 
     if (window.zip && window.zip.configure) {
       window.zip.configure({ useWebWorkers: false });
     }
 
     function applyTheme(t) {
-      document.documentElement.setAttribute('data-theme', t);
-      document.getElementById('themeBtn').textContent = t === 'dark' ? '☀️ Claro' : '🌙 Escuro';
-      localStorage.setItem('fz_theme', t);
+      const mode = t === 'light' ? 'light' : 'oled';
+      document.documentElement.setAttribute('data-theme', mode);
+      document.body.setAttribute('data-theme', mode);
+      document.getElementById('themeBtn').textContent = mode === 'oled' ? 'Claro' : 'OLED';
+      localStorage.setItem('fz_theme', mode);
     }
     function toggleTheme() {
-      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      applyTheme(next);
+      const current = document.documentElement.getAttribute('data-theme') || 'oled';
+      applyTheme(current === 'oled' ? 'light' : 'oled');
     }
-    applyTheme(localStorage.getItem('fz_theme') || 'light');
+    applyTheme(localStorage.getItem('fz_theme') || 'oled');
 
     function showTab(name, btn) {
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -230,35 +357,141 @@
       btn.classList.add('active');
     }
 
-    function addFiles(list) {
-      for (const f of list) selectedFiles.push(f);
-      renderFiles();
-    }
-    function removeFile(i) {
-      selectedFiles.splice(i, 1);
-      renderFiles();
-    }
-    function renderFiles() {
-      document.getElementById('countBadge').textContent = selectedFiles.length;
-      const ul = document.getElementById('fileList');
-      if (!selectedFiles.length) {
-        ul.innerHTML = '<li style="font-size:0.86rem; color:var(--muted);">Nenhum arquivo selecionado ainda.</li>';
-        return;
-      }
-      ul.innerHTML = selectedFiles.map((f, i) => `
-        <li class="file-item">
-          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:80%;">
-            ${f.webkitRelativePath || f.name} (${(f.size/1024).toFixed(1)} KB)
-          </span>
-          <button onclick="removeFile(${i})">✕</button>
-        </li>
-      `).join('');
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
     }
 
     function setStatus(id, msg, ok) {
       const el = document.getElementById(id);
       el.className = 'status ' + (ok ? 'ok' : 'err');
       el.textContent = msg;
+    }
+
+    function browseDir(relPath) {
+      currentRelPath = (relPath || '').replace(/^\/+|\/+$/g, '');
+      document.getElementById('currentPathText').textContent = currentRelPath ? '/'+currentRelPath : '/Armazenamento';
+      const ul = document.getElementById('explorerList');
+
+      if (!window.AndroidBridge || !window.AndroidBridge.listDirectory) {
+        ul.innerHTML = '<li style="font-size:0.84rem; color:var(--muted);">Navegador interno ativo apenas no APK instalado no celular.</li>';
+        return;
+      }
+
+      try {
+        const raw = window.AndroidBridge.listDirectory(currentRelPath);
+        const items = JSON.parse(raw || '[]');
+        if (!items.length) {
+          ul.innerHTML = '<li style="font-size:0.84rem; color:var(--muted);">Pasta vazia ou sem permissão de leitura.</li>';
+          return;
+        }
+        ul.innerHTML = items.map(it => {
+          const safePath = it.path.replace(/'/g, "\\'");
+          const safeName = it.name.replace(/'/g, "\\'");
+          if (it.isDir) {
+            return `
+              <li class="file-item">
+                <div class="file-info" onclick="browseDir('${safePath}')">
+                  <div class="file-name">${it.name}</div>
+                  <div class="file-meta">Pasta</div>
+                </div>
+                <div class="file-actions">
+                  <button class="btn-sm primary" onclick="addNativePath('${safePath}', '${safeName}', true)">+ Zipar</button>
+                </div>
+              </li>
+            `;
+          }
+          return `
+            <li class="file-item">
+              <div class="file-info" onclick="previewNativeFile('${safePath}', '${safeName}')">
+                <div class="file-name">${it.name}</div>
+                <div class="file-meta">${formatSize(it.size || 0)}</div>
+              </div>
+              <div class="file-actions">
+                <button class="btn-sm" onclick="previewNativeFile('${safePath}', '${safeName}')">Ver</button>
+                <button class="btn-sm primary" onclick="addNativePath('${safePath}', '${safeName}', false)">+ Zipar</button>
+              </div>
+            </li>
+          `;
+        }).join('');
+      } catch (e) {
+        ul.innerHTML = `<li style="font-size:0.84rem; color:var(--danger);">Erro ao listar: ${e.message}</li>`;
+      }
+    }
+
+    function goUpDir() {
+      if (!currentRelPath) return;
+      const parts = currentRelPath.split('/');
+      parts.pop();
+      browseDir(parts.join('/'));
+    }
+
+    function openPreview(title, html) {
+      document.getElementById('previewTitle').textContent = title;
+      document.getElementById('previewBody').innerHTML = html;
+      document.getElementById('previewModal').classList.add('open');
+    }
+    function closePreview() {
+      document.getElementById('previewModal').classList.remove('open');
+    }
+
+    function previewNativeFile(relPath, name) {
+      if (!window.AndroidBridge || !window.AndroidBridge.previewFile) return;
+      try {
+        const resRaw = window.AndroidBridge.previewFile(relPath);
+        const res = JSON.parse(resRaw);
+        if (res.error) return openPreview(name, `<p style="color:var(--danger);">${res.error}</p>`);
+
+        if (res.type === 'zip') {
+          const list = (res.entries || []).map(e => `<li>${e}</li>`).join('') || '<li>ZIP vazio</li>';
+          openPreview(name, `<p style="margin-top:0;color:var(--muted);">Conteúdo do arquivo ZIP (${res.entries.length} itens):</p><ul style="padding-left:18px; line-height:1.6;">${list}</ul>`);
+        } else if (res.type === 'image') {
+          openPreview(name, `<img src="data:${res.mime};base64,${res.data}" alt="${name}" />`);
+        } else if (res.type === 'text') {
+          const escaped = res.data.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+          openPreview(name, `<pre>${escaped}</pre>`);
+        } else {
+          openPreview(name, `<p style="color:var(--muted);">Pré-visualização não disponível para este tipo de arquivo.<br/>Tamanho: <strong>${formatSize(res.size || 0)}</strong></p>`);
+        }
+      } catch (e) {
+        openPreview(name, `<p style="color:var(--danger);">Erro ao visualizar: ${e.message}</p>`);
+      }
+    }
+
+    function addBrowserFiles(list) {
+      for (const f of list) {
+        selectedFiles.push({ source: 'browser', file: f, name: f.webkitRelativePath || f.name, size: f.size });
+      }
+      renderFiles();
+    }
+
+    function addNativePath(relPath, name, isDir) {
+      selectedFiles.push({ source: 'native', relPath, name, isDir, size: 0 });
+      renderFiles();
+    }
+
+    function removeFile(i) {
+      selectedFiles.splice(i, 1);
+      renderFiles();
+    }
+
+    function renderFiles() {
+      document.getElementById('countBadge').textContent = selectedFiles.length;
+      const ul = document.getElementById('fileList');
+      if (!selectedFiles.length) {
+        ul.innerHTML = '<li style="font-size:0.84rem; color:var(--muted);">Nenhum arquivo selecionado ainda.</li>';
+        return;
+      }
+      ul.innerHTML = selectedFiles.map((it, i) => `
+        <li class="file-item">
+          <div class="file-info">
+            <div class="file-name">${it.name}</div>
+            <div class="file-meta">${it.source === 'native' ? 'Pasta do celular' : formatSize(it.size)}</div>
+          </div>
+          <button class="btn-sm" style="color:var(--danger);" onclick="removeFile(${i})">Remover</button>
+        </li>
+      `).join('');
     }
 
     async function pedirPermissao() {
@@ -279,9 +512,16 @@
       });
     }
 
+    function base64ToUint8(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
     async function gerarZip() {
       if (!selectedFiles.length) {
-        return setStatus('statusBox', 'Selecione pelo menos 1 arquivo na aba Pastas.', false);
+        return setStatus('statusBox', 'Selecione pelo menos 1 arquivo ou pasta na aba Pastas.', false);
       }
       if (!window.zip) {
         return setStatus('statusBox', 'Motor de compactação não carregou. Verifique a internet.', false);
@@ -304,34 +544,40 @@
         const writer = new zip.ZipWriter(new zip.BlobWriter('application/zip'), options);
 
         for (let i = 0; i < selectedFiles.length; i++) {
-          const f = selectedFiles[i];
-          setStatus('statusBox', `Compactando (${i + 1}/${selectedFiles.length}): ${f.name}`, true);
-          const buffer = await f.arrayBuffer();
-          await writer.add(f.webkitRelativePath || f.name, new zip.Uint8ArrayReader(new Uint8Array(buffer)));
+          const item = selectedFiles[i];
+          setStatus('statusBox', `Compactando (${i + 1}/${selectedFiles.length}): ${item.name}`, true);
+          if (item.source === 'browser') {
+            const buffer = await item.file.arrayBuffer();
+            await writer.add(item.name, new zip.Uint8ArrayReader(new Uint8Array(buffer)));
+          } else if (item.source === 'native' && window.AndroidBridge && window.AndroidBridge.readFileBase64) {
+            if (!item.isDir) {
+              const b64 = window.AndroidBridge.readFileBase64(item.relPath);
+              if (b64) {
+                await writer.add(item.name, new zip.Uint8ArrayReader(base64ToUint8(b64)));
+              }
+            }
+          }
         }
 
         setStatus('statusBox', 'Finalizando arquivo ZIP...', true);
         const blob = await writer.close();
 
-        // Envio em blocos de 1 MB para nunca estourar a memória do Android
         if (window.AndroidBridge && window.AndroidBridge.startZipFile) {
           const totalSize = blob.size;
-          const chunkSize = 1024 * 1024; // 1 MB
+          const chunkSize = 1024 * 1024;
           window.AndroidBridge.startZipFile(name);
 
           let offset = 0;
           while (offset < totalSize) {
             const end = Math.min(offset + chunkSize, totalSize);
-            const slice = blob.slice(offset, end);
-            const b64 = await blobChunkToBase64(slice);
+            const b64 = await blobChunkToBase64(blob.slice(offset, end));
             window.AndroidBridge.appendZipChunk(b64);
             offset = end;
-            const pct = Math.round((offset / totalSize) * 100);
-            setStatus('statusBox', `Salvando em Downloads/FolderZiplock... ${pct}%`, true);
+            setStatus('statusBox', `Salvando em Downloads/FolderZiplock... ${Math.round((offset / totalSize) * 100)}%`, true);
           }
 
           window.AndroidBridge.finishZipFile(name);
-          setStatus('statusBox', `✅ Salvo com sucesso em: Downloads/FolderZiplock/${name}`, true);
+          setStatus('statusBox', `Salvo com sucesso em: Downloads/FolderZiplock/${name}`, true);
           return;
         }
 
@@ -345,6 +591,8 @@
         setStatus('statusBox', 'Erro: ' + (e.message || e), false);
       }
     }
+
+    browseDir('');
   </script>
 </body>
 </html>
