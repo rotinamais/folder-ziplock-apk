@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,21 +22,401 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Gerar chave fixa de assinatura (carimbo do APK)
-        env:
-          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+      - name: Montar estrutura Android do Folder Ziplock
         run: |
-          mkdir -p android/app
-          keytool -genkeypair -v \
-            -keystore android/app/debug.keystore \
-            -alias androiddebugkey \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass "$KEYSTORE_PASS" \
-            -keypass "$KEYSTORE_PASS" \
-            -dname "CN=Folder Ziplock,O=Rotinamais,C=BR"
+          mkdir -p android/app/src/main/java/com/folderziplock/app
+          mkdir -p android/app/src/main/assets
+          mkdir -p android/app/src/main/res/drawable
+          cp debug.keystore android/app/debug.keystore
+          cp www/index.html android/app/src/main/assets/index.html
 
-      - name: Disponibilizar chave fixa para download
-        uses: actions/upload-artifact@v4
-        with:
-          name: MINHA-CHAVE-FIXA-KEYSTORE
-          path: android/app/debug.keystore
+          cat << 'EOF' > android/app/src/main/res/drawable/ic_launcher.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="64"
+              android:viewportHeight="64">
+              <path
+                  android:fillColor="#0EA5E9"
+                  android:pathData="M6,16C6,12.686 8.686,10 12,10H24L30,17H52C55.314,17 58,19.686 58,23V48C58,51.314 55.314,54 52,54H12C8.686,54 6,51.314 6,48V16Z" />
+              <path
+                  android:fillColor="#38BDF8"
+                  android:pathData="M6,24H58V48C58,51.314 55.314,54 52,54H12C8.686,54 6,51.314 6,48V24Z" />
+              <path
+                  android:fillColor="#334155"
+                  android:pathData="M26,30H38A3,3 0 0,1 41,33V42A3,3 0 0,1 38,45H26A3,3 0 0,1 23,42V33A3,3 0 0,1 26,30Z" />
+              <path
+                  android:strokeColor="#1E293B"
+                  android:strokeWidth="3.5"
+                  android:strokeLineCap="round"
+                  android:pathData="M27,30V26C27,23.239 29.239,21 32,21C34.761,21 37,23.239 37,26V30" />
+              <path
+                  android:fillColor="#38BDF8"
+                  android:pathData="M30,36.5A2,2 0 1,1 34,36.5A2,2 0 1,1 30,36.5Z" />
+              <path
+                  android:fillColor="#38BDF8"
+                  android:pathData="M31,37H33V41H31Z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > android/settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "FolderZiplock"
+          include ':app'
+          EOF
+
+          cat << 'EOF' > android/build.gradle
+          plugins {
+              id 'com.android.application' version '8.2.2' apply false
+          }
+          EOF
+
+          cat << 'EOF' > android/gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          EOF
+
+          cat << 'EOF' > android/app/build.gradle
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace 'com.folderziplock.app'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.folderziplock.app"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 9
+                  versionName "1.9"
+              }
+              signingConfigs {
+                  debug {
+                      storeFile file('debug.keystore')
+                      storePassword System.getenv("KEYSTORE_PASS")
+                      keyAlias 'androiddebugkey'
+                      keyPassword System.getenv("KEYSTORE_PASS")
+                  }
+              }
+              buildTypes {
+                  debug {
+                      signingConfig signingConfigs.debug
+                  }
+                  release {
+                      minifyEnabled false
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+          }
+          EOF
+
+          cat << 'EOF' > android/app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+              <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+
+              <application
+                  android:allowBackup="true"
+                  android:largeHeap="true"
+                  android:icon="@drawable/ic_launcher"
+                  android:roundIcon="@drawable/ic_launcher"
+                  android:label="Folder Ziplock"
+                  android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+                  android:requestLegacyExternalStorage="true"
+                  android:usesCleartextTraffic="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:label="Folder Ziplock"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/java/com/folderziplock/app/MainActivity.java
+          package com.folderziplock.app;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Environment;
+          import android.provider.Settings;
+          import android.util.Base64;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.widget.Toast;
+          import androidx.appcompat.app.AppCompatActivity;
+          import java.io.ByteArrayOutputStream;
+          import java.io.File;
+          import java.io.FileInputStream;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
+          import java.util.Arrays;
+          import java.util.Enumeration;
+          import java.util.zip.ZipEntry;
+          import java.util.zip.ZipFile;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          public class MainActivity extends AppCompatActivity {
+              private static final int FILE_CHOOSER_CODE = 1001;
+              private ValueCallback<Uri[]> filePathCallback;
+              private boolean askedPermissionOnStart = false;
+              private OutputStream currentZipOut = null;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  WebView webView = new WebView(this);
+                  setContentView(webView);
+
+                  WebSettings settings = webView.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  settings.setAllowFileAccess(true);
+                  settings.setAllowContentAccess(true);
+
+                  webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
+
+                  webView.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onShowFileChooser(WebView wv, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                          if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                          filePathCallback = callback;
+                          Intent intent = params.createIntent();
+                          intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                          try {
+                              startActivityForResult(intent, FILE_CHOOSER_CODE);
+                          } catch (Exception e) {
+                              filePathCallback = null;
+                              return false;
+                          }
+                          return true;
+                      }
+                  });
+
+                  webView.loadUrl("file:///android_asset/index.html");
+
+                  if (!askedPermissionOnStart) {
+                      askedPermissionOnStart = true;
+                      requestAllFilesInternal(false);
+                  }
+              }
+
+              private void requestAllFilesInternal(boolean showAlreadyToast) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                      if (!Environment.isExternalStorageManager()) {
+                          try {
+                              Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                              intent.setData(Uri.parse("package:" + getPackageName()));
+                              startActivity(intent);
+                          } catch (Exception e) {
+                              Intent intent = new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
+                              startActivity(intent);
+                          }
+                      } else if (showAlreadyToast) {
+                          Toast.makeText(MainActivity.this, "Acesso total às pastas já está liberado!", Toast.LENGTH_SHORT).show();
+                      }
+                  } else if (showAlreadyToast) {
+                      Toast.makeText(MainActivity.this, "Permissão já ativa nesta versão do Android.", Toast.LENGTH_SHORT).show();
+                  }
+              }
+
+              private byte[] readAllBytes(File file, int maxBytes) throws Exception {
+                  try (FileInputStream fis = new FileInputStream(file);
+                       ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+                      byte[] buf = new byte[8192];
+                      int total = 0;
+                      int n;
+                      while ((n = fis.read(buf)) != -1) {
+                          int toWrite = maxBytes > 0 ? Math.min(n, maxBytes - total) : n;
+                          if (toWrite <= 0) break;
+                          bos.write(buf, 0, toWrite);
+                          total += toWrite;
+                          if (maxBytes > 0 && total >= maxBytes) break;
+                      }
+                      return bos.toByteArray();
+                  }
+              }
+
+              public class AndroidBridge {
+                  @JavascriptInterface
+                  public void requestAllFiles() {
+                      runOnUiThread(() -> requestAllFilesInternal(true));
+                  }
+
+                  @JavascriptInterface
+                  public String listDirectory(String relPath) {
+                      JSONArray arr = new JSONArray();
+                      try {
+                          File root = Environment.getExternalStorageDirectory();
+                          File dir = (relPath == null || relPath.isEmpty()) ? root : new File(root, relPath);
+                          File[] files = dir.listFiles();
+                          if (files != null) {
+                              Arrays.sort(files, (a, b) -> {
+                                  if (a.isDirectory() && !b.isDirectory()) return -1;
+                                  if (!a.isDirectory() && b.isDirectory()) return 1;
+                                  return a.getName().compareToIgnoreCase(b.getName());
+                              });
+                              for (File f : files) {
+                                  if (f.getName().startsWith(".")) continue;
+                                  JSONObject obj = new JSONObject();
+                                  String childRel = (relPath == null || relPath.isEmpty()) ? f.getName() : relPath + "/" + f.getName();
+                                  obj.put("name", f.getName());
+                                  obj.put("path", childRel);
+                                  obj.put("isDir", f.isDirectory());
+                                  obj.put("size", f.isFile() ? f.length() : 0);
+                                  arr.put(obj);
+                              }
+                          }
+                      } catch (Exception ignored) {}
+                      return arr.toString();
+                  }
+
+                  @JavascriptInterface
+                  public String previewFile(String relPath) {
+                      JSONObject res = new JSONObject();
+                      try {
+                          File file = new File(Environment.getExternalStorageDirectory(), relPath);
+                          if (!file.exists() || !file.isFile()) {
+                              res.put("error", "Arquivo não encontrado.");
+                              return res.toString();
+                          }
+                          String lower = file.getName().toLowerCase();
+                          res.put("size", file.length());
+
+                          if (lower.endsWith(".zip")) {
+                              res.put("type", "zip");
+                              JSONArray entries = new JSONArray();
+                              try (ZipFile zf = new ZipFile(file)) {
+                                  Enumeration<? extends ZipEntry> en = zf.entries();
+                                  int count = 0;
+                                  while (en.hasMoreElements() && count < 200) {
+                                      entries.put(en.nextElement().getName());
+                                      count++;
+                                  }
+                              }
+                              res.put("entries", entries);
+                          } else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") || lower.endsWith(".webp") || lower.endsWith(".gif")) {
+                              if (file.length() > 8 * 1024 * 1024) {
+                                  res.put("error", "Imagem muito grande para pré-visualização rápida (> 8 MB).");
+                              } else {
+                                  String mime = lower.endsWith(".png") ? "image/png" : lower.endsWith(".webp") ? "image/webp" : lower.endsWith(".gif") ? "image/gif" : "image/jpeg";
+                                  res.put("type", "image");
+                                  res.put("mime", mime);
+                                  res.put("data", Base64.encodeToString(readAllBytes(file, 0), Base64.NO_WRAP));
+                              }
+                          } else if (lower.endsWith(".txt") || lower.endsWith(".json") || lower.endsWith(".csv") || lower.endsWith(".md") || lower.endsWith(".html") || lower.endsWith(".xml") || lower.endsWith(".log") || lower.endsWith(".js") || lower.endsWith(".css")) {
+                              res.put("type", "text");
+                              byte[] bytes = readAllBytes(file, 64 * 1024);
+                              res.put("data", new String(bytes, StandardCharsets.UTF_8));
+                          } else {
+                              res.put("type", "other");
+                          }
+                      } catch (Exception e) {
+                          try { res.put("error", e.getMessage()); } catch (Exception ignored) {}
+                      }
+                      return res.toString();
+                  }
+
+                  @JavascriptInterface
+                  public String readFileBase64(String relPath) {
+                      try {
+                          File file = new File(Environment.getExternalStorageDirectory(), relPath);
+                          if (!file.exists() || !file.isFile() || file.length() > 30 * 1024 * 1024) return "";
+                          return Base64.encodeToString(readAllBytes(file, 0), Base64.NO_WRAP);
+                      } catch (Exception e) {
+                          return "";
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void startZipFile(String fileName) {
+                      try {
+                          if (currentZipOut != null) {
+                              try { currentZipOut.close(); } catch (Exception ignored) {}
+                          }
+                          File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                          File outDir = new File(downloadsDir, "FolderZiplock");
+                          if (!outDir.exists()) outDir.mkdirs();
+                          File outFile = new File(outDir, fileName);
+                          currentZipOut = new FileOutputStream(outFile, false);
+                      } catch (Throwable t) {
+                          runOnUiThread(() -> Toast.makeText(MainActivity.this, "Erro ao criar arquivo: " + t.getMessage(), Toast.LENGTH_LONG).show());
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void appendZipChunk(String base64Chunk) {
+                      try {
+                          if (currentZipOut != null) {
+                              byte[] chunkBytes = Base64.decode(base64Chunk.trim(), Base64.NO_WRAP);
+                              currentZipOut.write(chunkBytes);
+                          }
+                      } catch (Throwable t) {
+                          runOnUiThread(() -> Toast.makeText(MainActivity.this, "Erro ao gravar bloco: " + t.getMessage(), Toast.LENGTH_LONG).show());
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void finishZipFile(String fileName) {
+                      try {
+                          if (currentZipOut != null) {
+                              currentZipOut.flush();
+                              currentZipOut.close();
+                              currentZipOut = null;
+                          }
+                          runOnUiThread(() -> Toast.makeText(
+                              MainActivity.this,
+                              "Salvo em: Downloads/FolderZiplock/" + fileName,
+                              Toast.LENGTH_LONG
+                          ).show());
+                      } catch (Throwable t) {
+                          runOnUiThread(() -> Toast.makeText(MainActivity.this, "Erro ao finalizar: " + t.getMessage(), Toast.LENGTH_LONG).show());
+                      }
+                  }
+              }
+
+              @Override
+              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+                  super.onActivityResult(requestCode, resultCode, data);
+                  if (requestCode == FILE_CHOOSER_CODE && filePathCallback != null) {
+                      Uri[] results = null;
+                      if (resultCode == Activity.RESULT_OK && data != null) {
+                          if (data.getClipData() != null) {
+                              int count = data.getClipData().getItemCount();
+                              results = new Uri[count];
+           
