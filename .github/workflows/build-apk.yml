@@ -419,4 +419,39 @@ jobs:
                           if (data.getClipData() != null) {
                               int count = data.getClipData().getItemCount();
                               results = new Uri[count];
-           
+                              for (int i = 0; i < count; i++) {
+                                  results[i] = data.getClipData().getItemAt(i).getUri();
+                              }
+                          } else if (data.getData() != null) {
+                              results = new Uri[]{ data.getData() };
+                          }
+                      }
+                      filePathCallback.onReceiveValue(results);
+                      filePathCallback = null;
+                  }
+              }
+          }
+          EOF
+
+      - name: Instalar Gradle e compilar o APK
+        working-directory: android
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          gradle wrapper --gradle-version 8.5
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          mv app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Folder-Ziplock.apk
+
+      - name: Disponibilizar APK para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: Folder-Ziplock-APK
+          path: android/app/build/outputs/apk/debug/Folder-Ziplock.apk
+
+      - name: Publicar APK na Release latest (download direto)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Folder Ziplock v1.9
+          files: android/app/build/outputs/apk/debug/Folder-Ziplock.apk
